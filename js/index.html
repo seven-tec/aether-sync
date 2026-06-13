@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aether-Sync // Local-First Simulator</title>
+  
+  <!-- Google Fonts: Outfit (UI) & JetBrains Mono (Code) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg: #090d16;
+      --bg-card: rgba(17, 24, 39, 0.45);
+      --bg-glow: radial-gradient(circle at 50% -20%, rgba(6, 182, 212, 0.15) 0%, rgba(9, 13, 22, 0) 60%);
+      --border: rgba(255, 255, 255, 0.06);
+      --border-focus: rgba(6, 182, 212, 0.4);
+      --text: #f8fafc;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      
+      /* Neon Accent Palette */
+      --cyan: #06b6d4;
+      --cyan-muted: rgba(6, 182, 212, 0.1);
+      --green: #10b981;
+      --green-muted: rgba(16, 185, 129, 0.1);
+      --amber: #f59e0b;
+      --amber-pulse: rgba(245, 158, 11, 0.2);
+      --red: #f43f5e;
+      --red-muted: rgba(244, 63, 94, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: var(--bg-glow);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      line-height: 1.5;
+      padding: 32px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Header Styling */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+
+    .brand-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+    }
+
+    .brand-title span {
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .client-config {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 12px;
+      gap: 8px;
+    }
+
+    .client-config label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--text-dim);
+    }
+
+    .client-config input {
+      background: transparent;
+      border: none;
+      color: var(--cyan);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 500;
+      width: 120px;
+      outline: none;
+    }
+
+    /* Stats Overview bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .stat-value.highlight {
+      color: var(--cyan);
+    }
+
+    /* Main Grid Layout */
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Card Panels */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      padding-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Form Fields */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+
+    input, select, textarea {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 10px 14px;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+    }
+
+    textarea {
+      resize: vertical;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+
+    /* Buttons */
+    .btn {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), #0891b2);
+      border-color: transparent;
+      color: #020617;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #22d3ee, var(--cyan));
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(6, 182, 212, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--cyan-muted);
+      border-color: rgba(6, 182, 212, 0.25);
+      color: #22d3ee;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(6, 182, 212, 0.18);
+      border-color: var(--cyan);
+    }
+
+    .btn-danger {
+      background: var(--red-muted);
+      border-color: rgba(244, 63, 94, 0.25);
+      color: #fda4af;
+    }
+
+    .btn-danger:hover {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--red);
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* JSON Display panel */
+    pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      max-height: 300px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    /* WAL Log Entries List */
+    .wal-table-container {
+      overflow-x: auto;
+      max-height: 400px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      vertical-align: middle;
+      font-family: inherit;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-synced {
+      background: var(--green-muted);
+      color: #34d399;
+    }
+
+    .badge-synced::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .badge-pending {
+      background: var(--amber-pulse);
+      color: #fbbf24;
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    .badge-pending::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .action-badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .action-create { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+    .action-update { background: rgba(6, 182, 212, 0.15); color: #22d3ee; }
+    .action-delete { background: rgba(244, 63, 94, 0.15); color: #f87171; }
+
+    /* Toast system */
+    #toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .toast {
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--cyan);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transform: translateY(20px);
+      opacity: 0;
+      animation: slideIn 0.3s forwards ease-out;
+      backdrop-filter: blur(8px);
+    }
+
+    .toast.success { border-left-color: var(--green); }
+    .toast.error { border-left-color: var(--red); }
+    .toast.warning { border-left-color: var(--amber); }
+
+    /* Animations */
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+      }
+      50% {
+        opacity: 0.6;
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0);
+      }
+    }
+
+    @keyframes slideIn {
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    /* Diagnostics Log Panel */
+    .log-panel {
+      grid-column: 1 / -1;
+    }
+
+    #list-logs {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      max-height: 120px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-entry {
+      display: flex;
+      gap: 12px;
+    }
+
+    .log-time {
+      color: var(--text-muted);
+    }
+
+    .log-info { color: #38bdf8; }
+    .log-success { color: #4ade80; }
+    .log-error { color: #f87171; }
+
+    /* Custom Toggle Switch for simulated offline mode */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 20px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      transition: .25s ease;
+      border-radius: 20px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 12px;
+      width: 12px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--text-muted);
+      transition: .25s ease;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--red-muted);
+      border-color: var(--red);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+      background-color: var(--red);
+    }
+
+    .toggle-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="brand-title">
+        Aether-Sync <span>// Local-First Client Simulator</span>
+      </div>
+      <div class="header-controls">
+        <div id="server-status-container" style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; padding: 4px 12px; font-size: 0.85rem; font-weight: 600;">
+          <span style="color: var(--text-dim);">SERVER:</span>
+          <span id="server-status-indicator" class="badge" style="padding: 2px 6px; font-size: 0.7rem; background: var(--red-muted); color: #fda4af;">CHECKING...</span>
+        </div>
+        <div class="toggle-container">
+          <span style="color: var(--text-dim); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em;">Simulate Offline:</span>
+          <label class="switch">
+            <input type="checkbox" id="toggle-offline">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="client-config">
+          <label for="input-client-id">Client ID</label>
+          <input type="text" id="input-client-id" value="client-node-1">
+        </div>
+        <button class="btn btn-danger" id="btn-reset-db">
+          Reset DB
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats summary row -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <span class="stat-label">Total WAL Entries</span>
+        <span class="stat-value" id="stat-total-wal">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Pending Sync</span>
+        <span class="stat-value highlight" id="stat-pending-wal">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">HLC Clock State</span>
+        <span class="stat-value" id="stat-hlc" style="font-size: 1.15rem; color: #a5f3fc; padding-top: 4px;">N/A</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Consolidated Keys</span>
+        <span class="stat-value" id="stat-state-keys" style="color: #6ee7b7;">0</span>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid-layout">
+      
+      <!-- Left Column: Controls and Actions -->
+      <div class="column">
+        
+        <!-- Mutation Form Card -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Execute Local Mutation</h2>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="input-action">Action Type</label>
+              <select id="input-action">
+                <option value="CREATE">CREATE</option>
+                <option value="UPDATE">UPDATE</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label for="input-entity-type">Entity Type</label>
+              <input type="text" id="input-entity-type" value="User">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="input-entity-id">Entity ID</label>
+            <input type="text" id="input-entity-id" value="user-100">
+          </div>
+
+          <div class="form-group">
+            <label for="input-payload">JSON Payload</label>
+            <textarea id="input-payload" rows="4">{"name": "Alice Cooper", "email": "alice@cooper.net"}</textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="input-system-time">System Time (ms)</label>
+            <input type="number" id="input-system-time" placeholder="Auto-generated if blank">
+          </div>
+
+          <button class="btn btn-primary" id="btn-create-entity">
+            Submit Mutation to Engine
+          </button>
+        </div>
+
+        <!-- Sync Simulation Center Card -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Sync & Control Center</h2>
+          </div>
+
+          <div class="btn-group">
+            <button class="btn btn-primary" id="btn-remote-push">
+              Bidirectional Sync (HTTP)
+            </button>
+            <button class="btn btn-secondary" id="btn-remote-pull">
+              Remote Pull (Mock)
+            </button>
+          </div>
+
+          <div class="form-group">
+            <label for="input-mock-pull">Mock Remote SyncResponse (Pull payload)</label>
+            <textarea id="input-mock-pull" rows="6" style="font-size: 0.75rem;"></textarea>
+          </div>
+
+          <div class="form-row" style="align-items: end;">
+            <div class="form-group">
+              <label for="input-prune-ttl">Pruning TTL (ms)</label>
+              <input type="number" id="input-prune-ttl" value="30000">
+            </div>
+            <button class="btn" id="btn-prune-tombstones" style="height: 42px;">
+              Prune Tombstones
+            </button>
+          </div>
+
+          <div class="btn-group" style="grid-template-columns: 1fr;">
+            <button class="btn" id="btn-f5-reload" style="border-color: rgba(6, 182, 212, 0.3); color: #22d3ee;">
+              Trigger F5 Engine Reload
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Visualizer Panels -->
+      <div class="column">
+        
+        <!-- Consolidated State View -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Consolidated Database State</h2>
+          </div>
+          <pre id="panel-state">{}</pre>
+        </div>
+
+        <!-- WAL Logs View -->
+        <div class="panel" style="flex-grow: 1;">
+          <div class="panel-header">
+            <h2 class="panel-title">Write-Ahead Log (WAL)</h2>
+          </div>
+          <div class="wal-table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Action</th>
+                  <th>Entity</th>
+                  <th>HLC Timestamp</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="list-wal">
+                <!-- WAL items populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Diagnostic Console Logs -->
+      <div class="panel log-panel">
+        <div class="panel-header">
+          <h2 class="panel-title" style="font-size: 0.9rem; color: var(--text-dim);">Diagnostic Logs</h2>
+        </div>
+        <div id="list-logs">
+          <!-- Logs will output here -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- ES Modules logic linking everything -->
+  <script type="module">
+    import { AetherClient } from './aether_client.js';
+    import { AetherEngine } from '../pkg/aether_sync.js';
+
+    // UI Elements References
+    const inputClientId = document.getElementById("input-client-id");
+    const selectAction = document.getElementById("input-action");
+    const inputEntityType = document.getElementById("input-entity-type");
+    const inputEntityId = document.getElementById("input-entity-id");
+    const inputPayload = document.getElementById("input-payload");
+    const inputSystemTime = document.getElementById("input-system-time");
+    const btnCreateEntity = document.getElementById("btn-create-entity");
+
+    const btnRemotePush = document.getElementById("btn-remote-push");
+    const btnRemotePull = document.getElementById("btn-remote-pull");
+    const inputMockPull = document.getElementById("input-mock-pull");
+    const inputPruneTtl = document.getElementById("input-prune-ttl");
+    const btnPruneTombstones = document.getElementById("btn-prune-tombstones");
+    const btnF5Reload = document.getElementById("btn-f5-reload");
+    const btnResetDb = document.getElementById("btn-reset-db");
+    const toggleOffline = document.getElementById("toggle-offline");
+
+    const statTotalWal = document.getElementById("stat-total-wal");
+    const statPendingWal = document.getElementById("stat-pending-wal");
+    const statHlc = document.getElementById("stat-hlc");
+    const statStateKeys = document.getElementById("stat-state-keys");
+
+    const panelState = document.getElementById("panel-state");
+    const listWal = document.getElementById("list-wal");
+    const listLogs = document.getElementById("list-logs");
+
+    // Global variable representing AetherClient instance
+    let client = null;
+
+    // Log helper
+    function log(message, type = "info") {
+      const timeStr = new Date().toLocaleTimeString();
+      const div = document.createElement("div");
+      div.className = "log-entry";
+      div.innerHTML = `<span class="log-time">[${timeStr}]</span> <span class="log-${type}">${message}</span>`;
+      listLogs.appendChild(div);
+      listLogs.scrollTop = listLogs.scrollHeight;
+    }
+
+    // Toast helper
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.animation = "none";
+        toast.offsetHeight; // trigger reflow
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Initialize mock payload in textarea
+    function setupMockResponseTextarea() {
+      const mockResponse = {
+        sender_id: "remote-server-node",
+        vector_clock: { clock: {} },
+        missing_entries: [
+          {
+            id: `server-entry-${Math.floor(Math.random() * 1000)}`,
+            timestamp: {
+              physical: Date.now() - 5000,
+              logical: 0,
+              node_id: "remote-server-node"
+            },
+            action: "CREATE",
+            entity_type: "User",
+            entity_id: "user-remote-99",
+            payload: JSON.stringify({ name: "Serena Vance", email: "serena@vance.io", status: "Active" }),
+            synced: true
+          }
+        ]
+      };
+      inputMockPull.value = JSON.stringify(mockResponse, null, 2);
+    }
+
+    // Main initialisation function
+    async function initApp() {
+      log("Initializing WASM & Storage via AetherClient...", "info");
+      
+      try {
+        const clientId = inputClientId.value.trim() || "node-1";
+        client = new AetherClient(clientId);
+        
+        // Subscribe to client state to automate UI rendering
+        client.subscribe(async (state) => {
+          await refreshUI(state);
+        });
+
+        // Initialize client (WASM, DB, etc.)
+        await client.init();
+        log(`AetherClient initialized for node "${clientId}"`, "success");
+
+        // Set default mock response
+        setupMockResponseTextarea();
+
+        // Populate system time default
+        inputSystemTime.placeholder = `Current time (${Date.now()})`;
+      } catch (err) {
+        log(`Init Error: ${err.message}`, "error");
+        showToast(`Failed initialization: ${err.message}`, "error");
+      }
+    }
+
+    // Synchronize UI elements with current database state
+    async function refreshUI(state) {
+      if (!client || !client.engine || !client.storage) return;
+
+      try {
+        // Read stats and logs from indexeddb
+        const allWal = await client.storage.get_all_wal_entries();
+        const pendingWal = await client.storage.get_pending_wal_entries();
+        
+        statTotalWal.textContent = allWal.length;
+        statPendingWal.textContent = pendingWal.length;
+
+        // Fetch local consolidated state
+        const dbState = state;
+        panelState.textContent = JSON.stringify(dbState, null, 2);
+        statStateKeys.textContent = Object.keys(dbState || {}).length;
+
+        // Render WAL Log Entries table
+        listWal.innerHTML = "";
+        
+        // Sort WAL entries: newest first
+        const sortedWal = [...allWal].sort((a, b) => b.timestamp.physical - a.timestamp.physical || b.timestamp.logical - a.timestamp.logical);
+
+        if (sortedWal.length === 0) {
+          listWal.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No logs inside WAL yet. Execute a mutation.</td></tr>`;
+        } else {
+          sortedWal.forEach(entry => {
+            const tr = document.createElement("tr");
+            
+            const badgeClass = entry.synced ? "badge-synced" : "badge-pending";
+            const badgeText = entry.synced ? "Synced" : "Pending";
+
+            let actClass = "action-create";
+            if (entry.action === "UPDATE") actClass = "action-update";
+            if (entry.action === "DELETE") actClass = "action-delete";
+
+            tr.innerHTML = `
+              <td><span class="action-badge ${actClass}">${entry.action}</span></td>
+              <td>
+                <div style="font-weight: 500;">${entry.entity_id}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">${entry.entity_type}</div>
+              </td>
+              <td class="mono">
+                <div>${new Date(entry.timestamp.physical).toLocaleTimeString()}</div>
+                <div style="font-size: 0.7rem; color: var(--text-dim);">${entry.timestamp.physical}:${entry.timestamp.logical} (${entry.timestamp.node_id})</div>
+              </td>
+              <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+            `;
+            listWal.appendChild(tr);
+          });
+        }
+
+        // Display current HLC info
+        const rawState = await client.storage.load_state();
+        if (rawState) {
+          const parsed = JSON.parse(rawState);
+          statHlc.textContent = `${parsed.hlc_physical}:${parsed.hlc_logical}`;
+        } else {
+          statHlc.textContent = "0:0";
+        }
+
+      } catch (err) {
+        log(`UI Refresh Error: ${err.message}`, "error");
+      }
+    }
+
+    // --- Action Listeners ---
+
+    // 1. Submit Mutation
+    btnCreateEntity.addEventListener("click", async () => {
+      try {
+        const action = selectAction.value;
+        const type = inputEntityType.value.trim();
+        const id = inputEntityId.value.trim();
+        const payload = inputPayload.value.trim();
+        const sysTime = parseFloat(inputSystemTime.value) || Date.now();
+
+        if (!type || !id) {
+          showToast("Entity Type and Entity ID are required!", "warning");
+          return;
+        }
+
+        log(`Submitting local mutation [${action}] for ${type}:${id}...`, "info");
+        const timestamp = await client.mutate(action, type, id, payload, sysTime);
+        
+        log(`Mutation success. Generated HLC: ${timestamp.physical}:${timestamp.logical} (${timestamp.node_id})`, "success");
+        showToast("Local mutation applied", "success");
+      } catch (err) {
+        log(`Mutation failed: ${err}`, "error");
+        showToast(`Mutation failed: ${err.message || err}`, "error");
+      }
+    });
+
+    // 2. Bidirectional Sync
+    btnRemotePush.addEventListener("click", async () => {
+      try {
+        log("Initiating bidirectional sync with remote server...", "info");
+        await client.triggerSync();
+        showToast("Bidirectional sync completed successfully!", "success");
+        await checkServerStatus();
+      } catch (err) {
+        log(`Sync failed: ${err.message || err}`, "error");
+        showToast(`Sync failed: ${err.message || err}`, "error");
+        await checkServerStatus();
+      }
+    });
+
+    // 3. Simulate Remote Fetch / Pull
+    btnRemotePull.addEventListener("click", async () => {
+      try {
+        const mockJson = inputMockPull.value.trim();
+        if (!mockJson) {
+          showToast("Mock SyncResponse JSON payload cannot be empty!", "warning");
+          return;
+        }
+
+        log("Pulling sync response from remote server...", "info");
+        const parsed = JSON.parse(mockJson);
+        
+        await client.engine.receive_sync(JSON.stringify(parsed), Date.now());
+        
+        log("Applied remote sync response and updated CRDT states", "success");
+        showToast("Remote state synced", "success");
+        
+        setupMockResponseTextarea(); // reset with fresh mock data
+        client.notify();
+      } catch (err) {
+        log(`Remote Pull failed: ${err}`, "error");
+        showToast(`Remote Pull failed: ${err.message || err}`, "error");
+      }
+    });
+
+    // 4. Prune Tombstones (Direct implementation on DB State)
+    btnPruneTombstones.addEventListener("click", async () => {
+      try {
+        const ttl = parseInt(inputPruneTtl.value) || 30000;
+        const now = Date.now();
+        
+        log(`Running tombstone pruning (TTL: ${ttl}ms)...`, "info");
+        
+        const rawState = await client.storage.load_state();
+        if (!rawState) {
+          showToast("No state loaded to prune!", "info");
+          return;
+        }
+
+        const consolidated = JSON.parse(rawState);
+        const mapEntries = consolidated.state.entries;
+        
+        let prunedCount = 0;
+        const remainingEntries = {};
+        
+        for (const [key, entry] of Object.entries(mapEntries)) {
+          if (entry.deleted_at) {
+            const elapsed = now - entry.deleted_at.physical;
+            if (elapsed > ttl) {
+              prunedCount++;
+              log(`Pruned tombstone for key: "${key}" (deleted ${elapsed}ms ago)`, "info");
+              continue;
+            }
+          }
+          remainingEntries[key] = entry;
+        }
+
+        if (prunedCount > 0) {
+          consolidated.state.entries = remainingEntries;
+          await client.storage.save_state(JSON.stringify(consolidated));
+          
+          log(`Pruned ${prunedCount} tombstones physically from state`, "success");
+          showToast(`Pruned ${prunedCount} tombstones!`, "success");
+          
+          // Re-instantiate engine inside AetherClient to force load state from storage
+          const clientId = inputClientId.value.trim() || "node-1";
+          client.engine = new AetherEngine(clientId, client.storage);
+          await client.engine.get_pending_sync(); // force ensure_loaded
+          log(`Engine reloaded to clear memory state cache`, "info");
+          
+          client.notify();
+        } else {
+          log("No tombstones matched the pruning criteria", "info");
+          showToast("No tombstones pruned", "info");
+        }
+      } catch (err) {
+        log(`Pruning failed: ${err.message}`, "error");
+        showToast(`Pruning failed: ${err.message}`, "error");
+      }
+    });
+
+    // 5. Trigger Reload (simulating persistence recovery)
+    btnF5Reload.addEventListener("click", async () => {
+      try {
+        log("Simulating browser hard reload (re-instantiating AetherEngine from Storage)...", "info");
+        
+        const clientId = inputClientId.value.trim() || "node-1";
+        client.engine = new AetherEngine(clientId, client.storage);
+        await client.engine.get_pending_sync(); // force ensure_loaded
+        
+        log(`Engine reloaded for node "${clientId}"`, "success");
+        showToast("Persistence verified & engine reloaded", "success");
+        
+        client.notify();
+      } catch (err) {
+        log(`Reload failed: ${err.message}`, "error");
+        showToast(`Reload failed: ${err.message}`, "error");
+      }
+    });
+
+    // 6. Reset Database
+    btnResetDb.addEventListener("click", async () => {
+      if (!confirm("Are you sure you want to clear the entire local database (WAL and consolidated state)?")) {
+        return;
+      }
+      try {
+        log("Resetting local database...", "warning");
+        await client.storage.clear_all();
+
+        log("Resetting remote server database...", "warning");
+        try {
+          const res = await fetch(`${client.serverUrl}/api/reset`, { method: "POST" });
+          if (res.ok) {
+            log("Remote server state reset successful", "success");
+          } else {
+            log(`Remote server reset returned status ${res.status}`, "error");
+          }
+        } catch (serverErr) {
+          log(`Failed to reset remote server: ${serverErr.message}`, "error");
+        }
+        
+        // Rebuild engine inside client
+        const clientId = inputClientId.value.trim() || "node-1";
+        client.engine = new AetherEngine(clientId, client.storage);
+        await client.engine.get_pending_sync(); // force ensure_loaded
+        
+        log("Database reset complete. Node state empty", "success");
+        showToast("Database reset successfully", "success");
+        
+        client.notify();
+        await checkServerStatus();
+      } catch (err) {
+        log(`Reset failed: ${err.message}`, "error");
+        showToast(`Reset failed: ${err.message}`, "error");
+      }
+    });
+
+    // Handle Client ID dynamic updates
+    inputClientId.addEventListener("change", async () => {
+      const clientId = inputClientId.value.trim() || "node-1";
+      log(`Re-instantiating engine with new Client ID: "${clientId}"`, "info");
+      client.clientId = clientId;
+      client.engine = new AetherEngine(clientId, client.storage);
+      await client.engine.get_pending_sync(); // force ensure_loaded
+      showToast(`Switched client node to "${clientId}"`, "info");
+      client.notify();
+    });
+
+    // Set up Simulated Offline mode switch
+    toggleOffline.addEventListener("change", (e) => {
+      const isChecked = e.target.checked;
+      client.forceOffline = isChecked;
+      
+      if (isChecked) {
+        log("Simulated Offline Mode enabled (network traffic blocked)", "warning");
+        showToast("Simulated Offline Mode active", "warning");
+      } else {
+        log("Simulated Offline Mode disabled (network traffic restored)", "success");
+        showToast("Network restored", "success");
+        // Trigger background sync if restored to online
+        if (client.isOnline()) {
+          client.triggerSync().catch(err => {
+            log(`Post-offline sync failed: ${err.message || err}`, "error");
+          });
+        }
+      }
+      // Notify to update connection status in the UI
+      client.notify();
+      checkServerStatus();
+    });
+
+    // Server status check
+    async function checkServerStatus() {
+      const indicator = document.getElementById("server-status-indicator");
+      if (!indicator) return;
+      
+      if (client && !client.isOnline()) {
+        indicator.textContent = "OFFLINE (SIM)";
+        indicator.className = "badge badge-pending";
+        indicator.style.background = "var(--red-muted)";
+        indicator.style.color = "#fda4af";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${client ? client.serverUrl : "http://localhost:8080"}/api/state`, { method: "GET" });
+        if (res.ok) {
+          indicator.textContent = "ONLINE";
+          indicator.className = "badge badge-synced";
+          indicator.style.background = "";
+          indicator.style.color = "";
+        } else {
+          indicator.textContent = "ERROR";
+          indicator.className = "badge badge-pending";
+          indicator.style.background = "var(--red-muted)";
+          indicator.style.color = "#fda4af";
+        }
+      } catch (err) {
+        indicator.textContent = "OFFLINE";
+        indicator.className = "badge badge-pending";
+        indicator.style.background = "var(--red-muted)";
+        indicator.style.color = "#fda4af";
+      }
+    }
+
+    // Start App
+    window.addEventListener("DOMContentLoaded", async () => {
+      await initApp();
+      await checkServerStatus();
+      setInterval(checkServerStatus, 5000);
+    });
+  </script>
+</body>
+</html>

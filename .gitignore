@@ -1,0 +1,14 @@
+# Rust compilation artifacts
+/target/
+/target_wasm/
+
+# wasm-pack generated packages
+/pkg/
+
+# Local databases and temporary state files
+/server_state.json
+/server_state.json.tmp
+
+# OS generated files
+.DS_Store
+Thumbs.db
